@@ -36,28 +36,40 @@ const posGroups = {
 };
 const posColorDefaults = { noun: true, verb: true, adj: true, adv: true, adp: true, conj: true, det: true, num: true, intj: true };
 let posColorEnabled = { ...posColorDefaults };
+let extensionEnabled = true;
+let extensionStarted = false;
 
-chrome.storage.local.get({ posColorEnabled: posColorDefaults }, ({ posColorEnabled: saved }) => {
-  posColorEnabled = { ...posColorDefaults, ...saved };
+function applyPosColorSettings() {
   document.querySelectorAll("span.mix-translation-pos").forEach(span => {
     span.classList.toggle("mix-pos-color-off", posColorEnabled[posGroups[span.dataset.pos]] === false);
   });
+}
+
+chrome.storage.local.get({ posColorEnabled: posColorDefaults, extensionEnabled: true }, settings => {
+  posColorEnabled = { ...posColorDefaults, ...settings.posColorEnabled };
+  applyPosColorSettings();
+  setExtensionEnabled(settings.extensionEnabled !== false);
 });
 chrome.storage.onChanged.addListener((changes, area) => {
-  if (area !== "local" || !changes.posColorEnabled) return;
-  posColorEnabled = { ...posColorDefaults, ...changes.posColorEnabled.newValue };
-  document.querySelectorAll("span.mix-translation-pos").forEach(span => {
-    span.classList.toggle("mix-pos-color-off", posColorEnabled[posGroups[span.dataset.pos]] === false);
-  });
+  if (area !== "local") return;
+  if (changes.posColorEnabled) {
+    posColorEnabled = { ...posColorDefaults, ...changes.posColorEnabled.newValue };
+    applyPosColorSettings();
+  }
+  if (changes.extensionEnabled) setExtensionEnabled(changes.extensionEnabled.newValue !== false);
 });
 
-function colorizeTextNode(node, text) {
+function colorizeTextNode(node, text, originalText) {
   const nlp = window.nlp;
-  if (!nlp || !node.parentNode || !/[A-Za-z]/.test(text)) {
-    node.nodeValue = text;
+  if (!node.parentNode) return;
+  const wrapper = document.createElement("span");
+  wrapper.className = "mix-translation-block";
+  wrapper.dataset.originalText = originalText;
+  if (!nlp || !/[A-Za-z]/.test(text)) {
+    wrapper.textContent = text;
+    node.parentNode.replaceChild(wrapper, node);
     return;
   }
-
   const fragment = document.createDocumentFragment();
   let cursor = 0;
   let aligned = true;
@@ -91,13 +103,12 @@ function colorizeTextNode(node, text) {
     cursor = start + word.length;
   });
 
-  if (!aligned || !colored) {
-    node.nodeValue = text;
-    return;
+  if (!aligned || !colored) wrapper.textContent = text;
+  else {
+    fragment.append(document.createTextNode(text.slice(cursor)));
+    wrapper.append(fragment);
   }
-
-  fragment.append(document.createTextNode(text.slice(cursor)));
-  node.parentNode.replaceChild(fragment, node);
+  node.parentNode.replaceChild(wrapper, node);
 }
 
 // 1. 翻訳処理（以前と同じ）
@@ -126,6 +137,7 @@ const elementToTextNodesMap = new Map();
 // 3. テキストを文章ごとに分割して翻訳する処理（以前のものを関数化しただけ）
 async function processTextNodes(textNodes) {
   for (let node of textNodes) {
+    if (!extensionEnabled) return;
     const originalText = node.nodeValue;
     if (originalText.trim() === '') continue;
 
@@ -139,20 +151,22 @@ async function processTextNodes(textNodes) {
         continue;
       }
       const translatedSentence = await translateMock(sentence);
+      if (!extensionEnabled) return;
       finalNodeText += translatedSentence;
       if (sentence !== translatedSentence) {
         isChanged = true;
       }
     }
 
-    if (isChanged || /[A-Za-z]/.test(finalNodeText)) {
-      colorizeTextNode(node, finalNodeText);
+    if (extensionEnabled && (isChanged || /[A-Za-z]/.test(finalNodeText))) {
+      colorizeTextNode(node, finalNodeText, originalText);
     }
   }
 }
 
 // 4. 【新機能】画面の表示領域を監視する「オブザーバー」
 const observer = new IntersectionObserver((entries, obs) => {
+  if (!extensionEnabled) return;
   entries.forEach(entry => {
     // 監視対象の要素が、指定した範囲（画面＋上下500px）に入ったか判定
     if (entry.isIntersecting) {
@@ -177,8 +191,37 @@ const observer = new IntersectionObserver((entries, obs) => {
   threshold: 0
 });
 
+function restoreOriginalText() {
+  document.querySelectorAll("span.mix-translation-block").forEach(wrapper => {
+    const originalText = wrapper.dataset.originalText;
+    if (originalText !== undefined) wrapper.replaceWith(document.createTextNode(originalText));
+  });
+}
+
+function startExtension() {
+  if (extensionStarted || !extensionEnabled) return;
+  extensionStarted = true;
+  collectStudySentences();
+  setupLazyTranslation();
+}
+
+function stopExtension() {
+  if (!extensionStarted) return;
+  observer.disconnect();
+  elementToTextNodesMap.clear();
+  restoreOriginalText();
+  extensionStarted = false;
+}
+
+function setExtensionEnabled(enabled) {
+  extensionEnabled = enabled;
+  if (enabled) startExtension();
+  else stopExtension();
+}
+
 // 5. ページ全体のテキストを収集し、監視対象に登録する関数
 function setupLazyTranslation() {
+  if (!extensionEnabled) return;
   const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, null, false);
   let node;
 
@@ -205,7 +248,7 @@ function setupLazyTranslation() {
 
 // Save readable sentences from the current page for the study quiz.
 function collectStudySentences() {
-  if (!window.nlp) return;
+  if (!extensionEnabled || !window.nlp) return;
   const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
   const candidates = [];
   let node;
@@ -232,11 +275,17 @@ function collectStudySentences() {
   }
   if (!candidates.length) return;
   chrome.storage.local.get({ studySentences: [] }, ({ studySentences }) => {
-    const merged = [...studySentences, ...candidates].slice(-200);
+    if (!extensionEnabled) return;
+    const knownTexts = new Set(studySentences.filter(item => item && typeof item.text === "string").map(item => item.text.toLocaleLowerCase()));
+    const additions = candidates.filter(item => {
+      const key = item.text.toLocaleLowerCase();
+      if (knownTexts.has(key)) return false;
+      knownTexts.add(key);
+      return true;
+    });
+    const merged = [...studySentences, ...additions].slice(-200);
     chrome.storage.local.set({ studySentences: merged });
   });
 }
 
 // 実行
-collectStudySentences();
-setupLazyTranslation();

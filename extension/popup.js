@@ -4,6 +4,24 @@ document.addEventListener("DOMContentLoaded", () => {
     chrome.tabs.create({ url: "study/study.html" });
   });
 
+  const extensionToggle = document.getElementById("extension-toggle");
+  function renderExtensionToggle(enabled) {
+    extensionToggle.dataset.enabled = String(enabled);
+    extensionToggle.setAttribute("aria-pressed", String(enabled));
+    extensionToggle.textContent = `拡張機能：${enabled ? "ON" : "OFF"}`;
+  }
+  chrome.storage.local.get({ extensionEnabled: true }, ({ extensionEnabled }) => renderExtensionToggle(extensionEnabled !== false));
+  extensionToggle.addEventListener("click", () => {
+    chrome.storage.local.get({ extensionEnabled: true }, ({ extensionEnabled }) => {
+      chrome.storage.local.set({ extensionEnabled: extensionEnabled === false });
+    });
+  });
+  chrome.storage.onChanged.addListener((changes, area) => {
+    if (area === "local" && changes.extensionEnabled) {
+      renderExtensionToggle(changes.extensionEnabled.newValue !== false);
+    }
+  });
+
   const groups = [...document.querySelectorAll(".category")].map(button => button.dataset.group);
   const defaults = Object.fromEntries(groups.map(group => [group, true]));
   const categoryButtons = [...document.querySelectorAll(".category")];

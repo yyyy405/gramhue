@@ -9,6 +9,11 @@
     button { border: 0; border-radius: 8px; cursor: pointer; font: inherit; }
     #open-study-btn, .bulk button { width: 100%; padding: 10px; background: #315fc0; color: white; font-weight: 700; }
     #open-study-btn:hover, .bulk button:hover { background: #254d9f; }
+    #extension-toggle { width: 100%; margin-top: 10px; padding: 9px; background: #16804a; color: white; font-weight: 700; }
+    #extension-toggle:hover { background: #11683c; }
+    #extension-toggle[data-enabled="false"] { background: #667085; }
+    #extension-toggle[data-enabled="false"]:hover { background: #475467; }
+    .toggle-hint { margin: 5px 0 12px; color: #667085; font-size: 12px; text-align: left; }
     .bulk { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
     .bulk button { background: #596579; font-size: 12px; }
     .bulk button:hover { background: #414d60; }
@@ -29,6 +34,8 @@
 </head>
 <body>
   <button id="open-study-btn">📘 Studyページを開く</button>
+  <button id="extension-toggle" type="button" aria-pressed="true">拡張機能：ON</button>
+  <p class="toggle-hint">OFFにすると、Webページ上の置換と色付けを停止し、表示を元に戻します。</p>
   <h2>品詞ごとの色</h2>
   <div class="bulk">
     <button type="button" id="all-on">全部色付け</button>
