@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>品詞クイズ</title>
+  <style>
+    :root { color-scheme: light; font-family: system-ui, sans-serif; }
+    body { margin: 0; padding: 32px 18px; background: #f3f6fb; color: #1d2939; }
+    main { max-width: 720px; margin: 0 auto; }
+    h1 { font-size: 1.65rem; margin: 0 0 8px; }
+    .hint { color: #667085; margin: 0 0 24px; }
+    .card { background: white; border-radius: 16px; padding: 24px; box-shadow: 0 8px 28px #1d293914; }
+    #sentence { font-size: 1.35rem; line-height: 1.9; min-height: 5rem; }
+    .target-word { text-decoration: underline; text-decoration-color: #344054; text-decoration-thickness: 2px; text-underline-offset: 4px; font-weight: 750; }
+    #choices { display: flex; flex-wrap: wrap; gap: 10px; margin: 20px 0 12px; }
+    button { border: 0; border-radius: 10px; padding: 11px 16px; background: #e9eef8; color: #24334d; font: inherit; cursor: pointer; }
+    button:hover { background: #dce6f7; }
+    button:focus-visible { outline: 3px solid #7398e6; outline-offset: 2px; }
+    .pos-choice { background: #fff; border: 1px solid currentColor; font-weight: 700; }
+    .pos-choice:hover { background: #f2f4f7; }
+    .pos-noun { color: #255f90; }
+    .pos-verb { color: #9a4549; }
+    .pos-adj { color: #2c704e; }
+    .pos-adv { color: #70509a; }
+    .pos-adp { color: #9a5d2d; }
+    .pos-conj { color: #846c28; }
+    .pos-det { color: #536273; }
+    .pos-num { color: #2c7074; }
+    #next { margin-top: 12px; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>📘 品詞クイズ</h1>
+    <p class="hint">下線の単語の品詞を選んでください。</p>
+    <section class="card" aria-live="polite">
+      <p id="sentence"></p>
+      <div id="choices" aria-label="品詞の選択肢"></div>
+      <button id="next" type="button">次の問題</button>
+    </section>
+    <p><a href="../study.html">Studyに戻る</a></p>
+  </main>
+  <script src="../study.js"></script>
+</body>
+</html>

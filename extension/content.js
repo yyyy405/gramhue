@@ -1,0 +1,242 @@
+console.info("Mixed Translator 1.0.1 content.js loaded");
+
+const userSettingLevel = 2; 
+const wordDictionary = [
+  { ja: "私", en: "I", partOfSpeech: "pronoun", level: 1 },
+  { ja: "りんご", en: "apple", partOfSpeech: "noun", level: 1 },
+  { ja: "文", en: "sentence", partOfSpeech: "noun", level: 2 },
+  { ja: "好き", en: "like", partOfSpeech: "adjective", level: 1 },
+  { ja: "環境", en: "environment", partOfSpeech: "noun", level: 2 },
+  { ja: "影響", en: "effect", partOfSpeech: "noun", level: 2 },
+  { ja: "概念", en: "concept", partOfSpeech: "noun", level: 3 },
+  { ja: "矛盾", en: "contradiction", partOfSpeech: "noun", level: 3 },
+  { ja: "説明", en: "explanation", partOfSpeech: "noun", level: 2 }
+];
+
+const posClass = {
+  ADJ: "mix-pos-adj",
+  ADP: "mix-pos-adp",
+  ADV: "mix-pos-adv",
+  AUX: "mix-pos-verb",
+  CCONJ: "mix-pos-conj",
+  DET: "mix-pos-det",
+  INTJ: "mix-pos-intj",
+  NOUN: "mix-pos-noun",
+  NUM: "mix-pos-num",
+  PART: "mix-pos-det",
+  PRON: "mix-pos-noun",
+  PROPN: "mix-pos-noun",
+  SCONJ: "mix-pos-conj",
+  VERB: "mix-pos-verb"
+};
+const posGroups = {
+  NOUN: "noun", PROPN: "noun", PRON: "noun",
+  VERB: "verb", AUX: "verb", ADJ: "adj", ADV: "adv", ADP: "adp",
+  CCONJ: "conj", SCONJ: "conj", DET: "det", PART: "det", NUM: "num", INTJ: "intj"
+};
+const posColorDefaults = { noun: true, verb: true, adj: true, adv: true, adp: true, conj: true, det: true, num: true, intj: true };
+let posColorEnabled = { ...posColorDefaults };
+
+chrome.storage.local.get({ posColorEnabled: posColorDefaults }, ({ posColorEnabled: saved }) => {
+  posColorEnabled = { ...posColorDefaults, ...saved };
+  document.querySelectorAll("span.mix-translation-pos").forEach(span => {
+    span.classList.toggle("mix-pos-color-off", posColorEnabled[posGroups[span.dataset.pos]] === false);
+  });
+});
+chrome.storage.onChanged.addListener((changes, area) => {
+  if (area !== "local" || !changes.posColorEnabled) return;
+  posColorEnabled = { ...posColorDefaults, ...changes.posColorEnabled.newValue };
+  document.querySelectorAll("span.mix-translation-pos").forEach(span => {
+    span.classList.toggle("mix-pos-color-off", posColorEnabled[posGroups[span.dataset.pos]] === false);
+  });
+});
+
+function colorizeTextNode(node, text) {
+  const nlp = window.nlp;
+  if (!nlp || !node.parentNode || !/[A-Za-z]/.test(text)) {
+    node.nodeValue = text;
+    return;
+  }
+
+  const fragment = document.createDocumentFragment();
+  let cursor = 0;
+  let aligned = true;
+  let colored = false;
+
+  nlp.readDoc(text).tokens().each(token => {
+    if (!aligned) return;
+
+    const word = token.out();
+    const start = text.indexOf(word, cursor);
+    if (start < 0) {
+      aligned = false;
+      return;
+    }
+
+    fragment.append(document.createTextNode(text.slice(cursor, start)));
+    const tag = token.out(nlp.its.pos);
+    const className = posClass[tag];
+    if (className && /[A-Za-z]/.test(word)) {
+      const span = document.createElement("span");
+      span.className = `mix-translation-pos ${className}`;
+      span.dataset.pos = tag;
+      if (posColorEnabled[posGroups[tag]] === false) span.classList.add("mix-pos-color-off");
+      span.textContent = word;
+      span.title = tag;
+      fragment.append(span);
+      colored = true;
+    } else {
+      fragment.append(document.createTextNode(word));
+    }
+    cursor = start + word.length;
+  });
+
+  if (!aligned || !colored) {
+    node.nodeValue = text;
+    return;
+  }
+
+  fragment.append(document.createTextNode(text.slice(cursor)));
+  node.parentNode.replaceChild(fragment, node);
+}
+
+// 1. 翻訳処理（以前と同じ）
+async function translateMock(text) {
+  // 意図的に0.05秒待機させて処理の重さをシミュレート
+  await new Promise(resolve => setTimeout(resolve, 50));
+  let translatedText = text;
+  
+  // 辞書で名詞として登録された語だけを英訳する。
+  // 長い語から処理し、短い語の置換が先に当たるのを防ぐ。
+  const nouns = wordDictionary
+    .filter(wordData => wordData.partOfSpeech === "noun" && wordData.level >= userSettingLevel)
+    .sort((a, b) => b.ja.length - a.ja.length);
+
+  for (const wordData of nouns) {
+    const escapedWord = wordData.ja.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const regex = new RegExp(escapedWord, "g");
+    translatedText = translatedText.replace(regex, wordData.en);
+  }
+  return translatedText;
+}
+
+// 2. タグ(要素)と、その中にあるテキスト情報を紐づけておくための箱
+const elementToTextNodesMap = new Map();
+
+// 3. テキストを文章ごとに分割して翻訳する処理（以前のものを関数化しただけ）
+async function processTextNodes(textNodes) {
+  for (let node of textNodes) {
+    const originalText = node.nodeValue;
+    if (originalText.trim() === '') continue;
+
+    const sentences = originalText.split(/(?<=[。！？.!?])/);
+    let finalNodeText = ""; 
+    let isChanged = false;  
+
+    for (let sentence of sentences) {
+      if (sentence.trim() === '') {
+        finalNodeText += sentence;
+        continue;
+      }
+      const translatedSentence = await translateMock(sentence);
+      finalNodeText += translatedSentence;
+      if (sentence !== translatedSentence) {
+        isChanged = true;
+      }
+    }
+
+    if (isChanged || /[A-Za-z]/.test(finalNodeText)) {
+      colorizeTextNode(node, finalNodeText);
+    }
+  }
+}
+
+// 4. 【新機能】画面の表示領域を監視する「オブザーバー」
+const observer = new IntersectionObserver((entries, obs) => {
+  entries.forEach(entry => {
+    // 監視対象の要素が、指定した範囲（画面＋上下500px）に入ったか判定
+    if (entry.isIntersecting) {
+      const element = entry.target;
+      
+      // 無駄な処理を防ぐため、一度画面に入ったら監視を解除する
+      obs.unobserve(element);
+      
+      // 紐づいていたテキストを取り出して、翻訳処理をスタート！
+      const textNodes = elementToTextNodesMap.get(element);
+      if (textNodes) {
+        // console.log(`【表示されました】翻訳を実行します:`, element);
+        processTextNodes(textNodes).catch(error => {
+          console.error('テキストの品詞解析に失敗しました:', error);
+        });
+      }
+    }
+  });
+}, {
+  root: null,
+  rootMargin: "500px 0px", // ここが重要！画面の「上下500px」まで近づいたら発火させる（ちょっと先読み）
+  threshold: 0
+});
+
+// 5. ページ全体のテキストを収集し、監視対象に登録する関数
+function setupLazyTranslation() {
+  const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, null, false);
+  let node;
+
+  while ((node = walker.nextNode())) {
+    const parent = node.parentElement; // テキストを囲んでいる親タグ（<p>や<div>など）
+    
+    if (parent && !parent.closest('script, style, noscript, textarea, select, option, svg, [contenteditable]') && node.nodeValue.trim() !== '') {
+      
+      // この親タグがまだMapに登録されていなければ、初期化して監視対象にする
+      if (!elementToTextNodesMap.has(parent)) {
+        elementToTextNodesMap.set(parent, []);
+        observer.observe(parent); // 要素が画面に近づくか監視スタート
+      }
+      
+      // 親タグとテキストノードをセットで保存しておく
+      elementToTextNodesMap.get(parent).push(node);
+    }
+  }
+  chrome.storage.local.set({
+    elementCount: elementToTextNodesMap.size
+  });
+  console.log(`【テスト】${elementToTextNodesMap.size} 個の要素を監視対象にしました。スクロールしてみてください。`);
+}
+
+// Save readable sentences from the current page for the study quiz.
+function collectStudySentences() {
+  if (!window.nlp) return;
+  const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  const candidates = [];
+  let node;
+  while ((node = walker.nextNode())) {
+    const parent = node.parentElement;
+    if (!parent || parent.closest('script, style, noscript, textarea, select, option, svg, [contenteditable]')) continue;
+    for (const sentence of node.nodeValue.split(/(?<=[.!?])\s+|(?<=[。！？])/)) {
+      const text = sentence.trim();
+      if (text.length < 20 || text.length > 400) continue;
+      const words = [];
+      let cursor = 0;
+      window.nlp.readDoc(text).tokens().each(token => {
+        const value = token.out();
+        const start = text.indexOf(value, cursor);
+        if (start < 0) return;
+        cursor = start + value.length;
+        const pos = token.out(window.nlp.its.pos);
+        if (/^[A-Za-z][A-Za-z'-]*$/.test(value) && ['NOUN', 'PROPN', 'PRON', 'VERB', 'AUX', 'ADJ', 'ADV', 'ADP', 'CCONJ', 'SCONJ', 'DET', 'NUM'].includes(pos)) {
+          words.push({ text: value, pos, start, end: start + value.length });
+        }
+      });
+      if (words.length >= 6) candidates.push({ text, words });
+    }
+  }
+  if (!candidates.length) return;
+  chrome.storage.local.get({ studySentences: [] }, ({ studySentences }) => {
+    const merged = [...studySentences, ...candidates].slice(-200);
+    chrome.storage.local.set({ studySentences: merged });
+  });
+}
+
+// 実行
+collectStudySentences();
+setupLazyTranslation();

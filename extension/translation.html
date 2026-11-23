@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>英語の品詞カラー表示</title>
+  <style>
+    body { font-family: sans-serif; line-height: 1.8; margin: 2rem; }
+    #translated { font-size: 1.25rem; }
+    .pos { font-weight: 700; }
+    .pos-noun, .pos-propn, .pos-pron { color: #255f90; }
+    .pos-verb, .pos-aux { color: #9a4549; }
+    .pos-adj { color: #2c704e; }
+    .pos-adv { color: #70509a; }
+    .pos-adp { color: #9a5d2d; }
+    .pos-conj { color: #846c28; }
+    .pos-det, .pos-part { color: #536273; }
+    .pos-num { color: #2c7074; }
+    .pos-other { color: #536273; }
+    .legend { display: flex; flex-wrap: wrap; gap: 1rem; padding: 0; list-style: none; }
+  </style>
+</head>
+  <body>
+    <h1>翻訳文の品詞</h1>
+    <p id="translated" aria-live="polite">翻訳を準備しています…</p>
+    <p>監視対象: <span id="element-count">0</span></p>
+    <ul class="legend" aria-label="品詞の色分け">
+      <li class="pos pos-noun">名詞・代名詞</li>
+      <li class="pos pos-verb">動詞・助動詞</li>
+      <li class="pos pos-adj">形容詞</li>
+      <li class="pos pos-adv">副詞</li>
+      <li class="pos pos-adp">前置詞</li>
+      <li class="pos pos-conj">接続詞</li>
+      <li class="pos pos-det">限定詞</li>
+    </ul>
+    <script src="./bundle.js"></script>
+  <script type="module">
+    const output = document.querySelector('#translated');
+    try {
+      //言語判別モデルダウンロード
+      const detector = await LanguageDetector.create({
+      monitor(m) {
+        m.addEventListener('downloadprogress', (e) => {
+          console.log(`Downloaded ${e.loaded * 100}%`);
+        });
+      },
+    });
+
+      const Text = 'Unable to create translator for the given source and target language.';
+      const results = await detector.detect(Text);
+      for (const result of results) {
+        console.log(result.detectedLanguage, result.confidence);
+      }
+
+      const detectedLanguage = results[0]?.detectedLanguage;
+      const targetLanguage = 'en';
+
+      if (!detectedLanguage || detectedLanguage === 'und') {
+        throw new Error(`翻訳元の言語を判定できませんでした（検出結果: ${detectedLanguage || 'なし'}）。`);
+      }
+
+      let translatedText;
+      if (detectedLanguage === targetLanguage) {
+        // すでに英語なら翻訳セッションを作らず、その文を品詞解析する。
+        translatedText = Text;
+      } else {
+        // 対応している言語ペアか確認してから Translator.create() を呼ぶ
+        const availability = await Translator.availability({
+          sourceLanguage: detectedLanguage,
+          targetLanguage,
+        });
+
+        if (availability === 'unavailable') {
+          throw new Error(`このブラウザーは ${detectedLanguage} → ${targetLanguage} の翻訳に対応していません。`);
+        }
+
+        //翻訳モデルダウンロード
+        const translator = await Translator.create({
+          sourceLanguage: detectedLanguage,
+          targetLanguage,
+          monitor(m) {
+            m.addEventListener('downloadprogress', (e) => {
+              console.log(`Downloaded ${e.loaded * 100}%`);
+            });
+          },
+        });
+
+        // 翻訳ストリームを最後まで集める
+        const stream = translator.translateStreaming(Text);
+        translatedText = '';
+        for await (const chunk of stream) {
+          translatedText += chunk;
+        }
+      }
+
+      // bundle.jsで初期化したwinkNLPを使う
+      const nlp = window.nlp;
+      const its = nlp.its;
+
+    // 英文を品詞解析して、品詞タグに応じた色付きDOMを作る。
+      const doc = nlp.readDoc(translatedText);
+      const colorClass = {
+      ADJ: 'pos-adj',
+      ADP: 'pos-adp',
+      ADV: 'pos-adv',
+      AUX: 'pos-verb',
+      CCONJ: 'pos-conj',
+      DET: 'pos-det',
+      NOUN: 'pos-noun',
+      NUM: 'pos-num',
+      PART: 'pos-part',
+      PRON: 'pos-pron',
+      PROPN: 'pos-propn',
+      SCONJ: 'pos-conj',
+      VERB: 'pos-verb'
+      };
+
+      const fragment = document.createDocumentFragment();
+      let cursor = 0;
+      let canAlignTokens = true;
+
+      doc.tokens().each(token => {
+        if (!canAlignTokens) return;
+
+        const word = token.out();
+        const start = translatedText.indexOf(word, cursor);
+        if (start < 0) {
+          canAlignTokens = false;
+          return;
+        }
+
+        fragment.append(document.createTextNode(translatedText.slice(cursor, start)));
+        const pos = token.out(its.pos);
+        const span = document.createElement('span');
+        span.className = `pos ${colorClass[pos] || 'pos-other'}`;
+        span.title = pos;
+        span.textContent = word;
+        fragment.append(span);
+        cursor = start + word.length;
+      });
+
+      if (canAlignTokens) {
+        fragment.append(document.createTextNode(translatedText.slice(cursor)));
+        output.replaceChildren(fragment);
+      } else {
+        // 万一トークン表記と原文が一致しない場合は、安全のため色なしで表示する。
+        output.textContent = translatedText;
+      }
+
+      console.log('翻訳文:', translatedText);
+      doc.tokens().each(token => console.log(token.out(), token.out(its.pos), token.out(its.lemma)));
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      output.textContent = `翻訳できませんでした: ${message}`;
+      console.error('翻訳に失敗しました:', error);
+    }
+
+    chrome.storage.local.get({ elementCount: 0 }, ({ elementCount }) => {
+      document.getElementById("element-count").textContent = elementCount;
+    });
+
+
+    </script>
+  </body>
+</html>
+

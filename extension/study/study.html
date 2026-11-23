@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Study</title>
+  <style>
+    :root { color-scheme: light; font-family: system-ui, sans-serif; }
+    body { margin: 0; padding: 32px 18px; background: #f3f6fb; color: #1d2939; }
+    main { max-width: 720px; margin: 0 auto; }
+    h1 { font-size: 1.65rem; margin: 0 0 8px; }
+    .hint { color: #667085; margin: 0 0 24px; }
+    .card { background: white; border-radius: 16px; padding: 24px; box-shadow: 0 8px 28px #1d293914; }
+    .count { font-size: 1.2rem; margin: 24px 0; }
+    .count strong { font-size: 2rem; color: #315fc0; }
+    button { border: 0; border-radius: 10px; padding: 12px 18px; background: #315fc0; color: white; font: inherit; cursor: pointer; }
+    button:hover { background: #254d9f; }
+    button:focus-visible { outline: 3px solid #7398e6; outline-offset: 2px; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>📘 Study</h1>
+    <p class="hint">閲覧したページから取り込んだ英文で、品詞クイズに挑戦できます。</p>
+    <section class="card" aria-live="polite">
+      <p class="count">取り込んだ文：<strong id="sentence-count">0</strong> 文</p>
+      <p class="hint" id="count-hint"></p>
+      <button id="start-quiz" type="button">問題を始める</button>
+    </section>
+  </main>
+  <script src="home.js"></script>
+</body>
+</html>

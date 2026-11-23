@@ -1,0 +1,29 @@
+{
+  "dependencies": {
+    "wink-eng-lite-web-model": "^1.8.1",
+    "wink-nlp": "^2.4.0"
+  },
+  "name": "gramhue",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "build:browser": "browserify src/translation-browser.js -o extension/bundle.js",
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/yyyy405/gramhue.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/yyyy405/gramhue/issues"
+  },
+  "homepage": "https://github.com/yyyy405/gramhue#readme",
+  "devDependencies": {
+    "browserify": "^17.0.1"
+  }
+}

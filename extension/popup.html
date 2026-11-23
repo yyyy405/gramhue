@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <style>
+    * { box-sizing: border-box; }
+    body { width: 320px; margin: 0; padding: 16px; font: 14px/1.5 system-ui, sans-serif; color: #1d2939; }
+    h2 { margin: 16px 0 8px; font-size: 14px; text-align: left; }
+    button { border: 0; border-radius: 8px; cursor: pointer; font: inherit; }
+    #open-study-btn, .bulk button { width: 100%; padding: 10px; background: #315fc0; color: white; font-weight: 700; }
+    #open-study-btn:hover, .bulk button:hover { background: #254d9f; }
+    .bulk { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .bulk button { background: #596579; font-size: 12px; }
+    .bulk button:hover { background: #414d60; }
+    .categories { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
+    .category { padding: 8px 6px; border: 1px solid #d0d5dd; background: #fff; color: #344054; }
+    .category[aria-pressed="true"] { background: #f0f5ff; border-color: #91b4ff; font-weight: 700; }
+    .category[aria-pressed="false"] { color: #98a2b3; text-decoration: line-through; background: #f2f4f7; }
+    .category[data-group="noun"] { color: #255f90; }
+    .category[data-group="verb"] { color: #9a4549; }
+    .category[data-group="adj"] { color: #2c704e; }
+    .category[data-group="adv"] { color: #70509a; }
+    .category[data-group="adp"] { color: #9a5d2d; }
+    .category[data-group="conj"] { color: #846c28; }
+    .category[data-group="det"] { color: #536273; }
+    .category[data-group="num"] { color: #2c7074; }
+    .category[data-group="intj"] { color: #914d73; }
+  </style>
+</head>
+<body>
+  <button id="open-study-btn">📘 Studyページを開く</button>
+  <h2>品詞ごとの色</h2>
+  <div class="bulk">
+    <button type="button" id="all-on">全部色付け</button>
+    <button type="button" id="all-off">全部色なし</button>
+  </div>
+  <div class="categories" id="categories">
+    <button type="button" class="category" data-group="noun">名詞・代名詞</button>
+    <button type="button" class="category" data-group="verb">動詞・助動詞</button>
+    <button type="button" class="category" data-group="adj">形容詞</button>
+    <button type="button" class="category" data-group="adv">副詞</button>
+    <button type="button" class="category" data-group="adp">前置詞</button>
+    <button type="button" class="category" data-group="conj">接続詞</button>
+    <button type="button" class="category" data-group="det">限定詞・助詞</button>
+    <button type="button" class="category" data-group="num">数詞</button>
+    <button type="button" class="category" data-group="intj">感嘆詞</button>
+  </div>
+  <script src="popup.js"></script>
+</body>
+</html>

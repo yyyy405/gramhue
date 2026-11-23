@@ -1,0 +1,10 @@
+span.mix-translation-pos.mix-pos-noun { color: #255f90 !important; }
+span.mix-translation-pos.mix-pos-verb { color: #9a4549 !important; }
+span.mix-translation-pos.mix-pos-adj { color: #2c704e !important; }
+span.mix-translation-pos.mix-pos-adv { color: #70509a !important; }
+span.mix-translation-pos.mix-pos-adp { color: #9a5d2d !important; }
+span.mix-translation-pos.mix-pos-conj { color: #846c28 !important; }
+span.mix-translation-pos.mix-pos-det { color: #536273 !important; }
+span.mix-translation-pos.mix-pos-num { color: #2c7074 !important; }
+span.mix-translation-pos.mix-pos-intj { color: #914d73 !important; }
+span.mix-translation-pos.mix-pos-color-off { color: inherit !important; }
