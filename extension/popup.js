@@ -1,3 +1,4 @@
+// ポップアップからStudyを開き、拡張全体と品詞ごとの色分けを切り替える。
 document.addEventListener("DOMContentLoaded", () => {
   const btn = document.getElementById("open-study-btn");
   btn.addEventListener("click", () => {
@@ -5,6 +6,7 @@ document.addEventListener("DOMContentLoaded", () => {
   });
 
   const extensionToggle = document.getElementById("extension-toggle");
+  // 保存されている全体スイッチの状態を、ボタンの見た目と読み上げ用の属性に反映する。
   function renderExtensionToggle(enabled) {
     extensionToggle.dataset.enabled = String(enabled);
     extensionToggle.setAttribute("aria-pressed", String(enabled));
@@ -22,6 +24,7 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   });
 
+  // 各ボタンのdata-groupを、品詞ごとの色分け設定のキーとして使う。
   const groups = [...document.querySelectorAll(".category")].map(button => button.dataset.group);
   const defaults = Object.fromEntries(groups.map(group => [group, true]));
   const categoryButtons = [...document.querySelectorAll(".category")];
@@ -47,6 +50,7 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   }));
 
+  // 品詞ごとの色分け設定を一括で切り替える。
   function setAll(enabled) {
     const updated = Object.fromEntries(groups.map(group => [group, enabled]));
     chrome.storage.local.set({ posColorEnabled: updated }, () => render(updated));

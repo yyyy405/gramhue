@@ -1,7 +1,13 @@
+// 保存済みの英文から、指定された単語の品詞を当てる問題を作る。
+import { saveQuizResult } from "./progress.js";
+import { rateQuizSentence } from "./readability.bundle.js";
+
 document.addEventListener("DOMContentLoaded", () => {
   const sentenceElement = document.getElementById("sentence");
   const choicesElement = document.getElementById("choices");
   const nextButton = document.getElementById("next");
+  const saveError = document.getElementById("save-error");
+  // 解析で得た品詞タグを日本語の選択肢と表示色に対応づける。
   const labels = {
     ADJ: "形容詞", ADP: "前置詞", ADV: "副詞", AUX: "助動詞",
     CCONJ: "等位接続詞", DET: "限定詞", NOUN: "名詞", PRON: "代名詞",
@@ -12,7 +18,16 @@ document.addEventListener("DOMContentLoaded", () => {
     DET: "det", NOUN: "noun", PRON: "noun", PROPN: "noun", SCONJ: "conj", VERB: "verb", NUM: "num"
   };
   let sentences = [];
-  let answer = null;
+  let submitting = false;
+
+  // 保存中はボタンを無効にして、二重回答や出題の切り替えを防ぐ。
+  function setSubmitting(value) {
+    submitting = value;
+    nextButton.disabled = value;
+    for (const choice of choicesElement.querySelectorAll("button")) {
+      choice.disabled = value;
+    }
+  }
 
   function showEmpty() {
     sentenceElement.textContent = "";
@@ -25,9 +40,12 @@ document.addEventListener("DOMContentLoaded", () => {
 
   function nextQuestion() {
     if (!sentences.length) return showEmpty();
+    saveError.hidden = true;
+    // まず英文を選び、その文の品詞判定済みの単語から出題する語を選ぶ。
     const sentence = sentences[Math.floor(Math.random() * sentences.length)];
     const word = sentence.words[Math.floor(Math.random() * sentence.words.length)];
-    answer = word.pos;
+    const answer = word.pos;
+    // 正解に重複のない誤答候補を加え、表示順を混ぜる。
     const otherPositions = Object.keys(labels).filter(pos => pos !== answer);
     const options = [answer];
     while (options.length < 4 && otherPositions.length) {
@@ -35,6 +53,8 @@ document.addEventListener("DOMContentLoaded", () => {
       options.push(otherPositions.splice(index, 1)[0]);
     }
     options.sort(() => Math.random() - 0.5);
+    // 英文の読みやすさを測り、保存した文字位置で出題する語だけを囲む。
+    const rating = rateQuizSentence(sentence.text);
     sentenceElement.replaceChildren(
       document.createTextNode(sentence.text.slice(0, word.start)),
       Object.assign(document.createElement("span"), { className: "target-word", textContent: word.text }),
@@ -48,22 +68,42 @@ document.addEventListener("DOMContentLoaded", () => {
       button.type = "button";
       button.textContent = label;
       button.className = `pos-choice pos-${colorGroups[pos] || "other"}`;
-      button.addEventListener("click", () => {
-        chrome.storage.local.set({ pendingQuizResult: {
-          correct: pos === answer,
-          chosenPos: pos,
-          answerPos: answer,
-          word: word.text,
-          sentence: sentence.text
-        } }, () => {
-          window.location.href = "../result.html";
-        });
+      button.addEventListener("click", async () => {
+        if (submitting) return;
+        setSubmitting(true);
+        saveError.hidden = true;
+
+        try {
+          // 選択した品詞と解析時の品詞を比較し、難易度とともに記録する。
+          await saveQuizResult({
+            correct: pos === answer,
+            chosenPos: pos,
+            answerPos: answer,
+            word: word.text,
+            sentence: sentence.text,
+            ...rating
+          });
+        } catch (error) {
+          console.warn("クイズの成績を保存できませんでした。", error);
+          setSubmitting(false);
+          saveError.hidden = false;
+          button.focus();
+          return;
+        }
+        window.location.href = "../result.html";
       });
       choicesElement.append(button);
     });
   }
 
   nextButton.addEventListener("click", nextQuestion);
+  // 「戻る」で回答済みの画面がキャッシュから復元されたら、次の問題を表示する。
+  window.addEventListener("pageshow", event => {
+    if (event.persisted && submitting) {
+      setSubmitting(false);
+      nextQuestion();
+    }
+  });
   chrome.storage.local.get({ studySentences: [] }, ({ studySentences }) => {
     sentences = studySentences.filter(item => item && typeof item.text === "string" && Array.isArray(item.words) && item.words.length >= 6);
     nextQuestion();

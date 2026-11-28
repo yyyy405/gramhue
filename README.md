@@ -2,7 +2,9 @@
 
 Gramhue is a Chrome extension for learning English while reading Japanese web pages. It replaces selected Japanese nouns from its built-in dictionary with English words and colors English words by part of speech.
 
-The extension also saves encountered English sentences locally for a part-of-speech quiz. The word replacement is dictionary-based; it does not translate entire web pages.
+Gramhue saves up to 200 English sentences from visited pages in the browser for the part-of-speech quiz. Word replacement uses the built-in dictionary.
+
+The quiz uses the Flesch Reading Ease score from text-readability to estimate how easy the sentence is to read. A score of 70 or higher is basic, 60 to below 70 is standard, and below 60 is advanced. Study shows the number of answers and the accuracy for each difficulty.
 
 ## Install locally
 
@@ -12,8 +14,8 @@ The extension also saves encountered English sentences locally for a part-of-spe
 
 ## Develop
 
-Run `npm ci` to install dependencies. Run `npm run build:browser` after changing the browser NLP entry point in `src/translation-browser.js`. The generated bundle is stored at `extension/bundle.js`.
+Run `npm ci` to install dependencies and `npm run build:browser` to rebuild the extension bundles. The generated files are `extension/bundle.js` and `extension/study/readability.bundle.js`.
 
 ## License
 
-The project code is licensed under ISC. See [LICENSE](LICENSE). The bundled winkNLP and English model are licensed under MIT; see [licenses](licenses).
+The project code is licensed under ISC. See [LICENSE](LICENSE). The license notices for the bundled dependencies are in [THIRD_PARTY_NOTICES.txt](extension/THIRD_PARTY_NOTICES.txt).

@@ -1,15 +1,15 @@
 {
   "dependencies": {
+    "text-readability": "1.1.1",
     "wink-eng-lite-web-model": "^1.8.1",
     "wink-nlp": "^2.4.0"
   },
   "name": "gramhue",
   "version": "1.0.0",
   "description": "",
-  "main": "index.js",
   "scripts": {
-    "build:browser": "browserify src/translation-browser.js -o extension/bundle.js",
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "build:browser": "browserify src/translation-browser.js -o extension/bundle.js && npm run build:readability",
+    "build:readability": "esbuild src/readability.mjs --bundle --minify --format=esm --outfile=extension/study/readability.bundle.js"
   },
   "repository": {
     "type": "git",
@@ -24,6 +24,7 @@
   },
   "homepage": "https://github.com/yyyy405/gramhue#readme",
   "devDependencies": {
-    "browserify": "^17.0.1"
+    "browserify": "^17.0.1",
+    "esbuild": "0.28.2"
   }
 }

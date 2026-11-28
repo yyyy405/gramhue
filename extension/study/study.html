@@ -13,6 +13,14 @@
     .card { background: white; border-radius: 16px; padding: 24px; box-shadow: 0 8px 28px #1d293914; }
     .count { font-size: 1.2rem; margin: 24px 0; }
     .count strong { font-size: 2rem; color: #315fc0; }
+    .scores { margin-top: 20px; }
+    .scores h2 { font-size: 1.2rem; margin: 0 0 8px; }
+    .scores .hint { margin-bottom: 14px; }
+    .scores dl { margin: 0; }
+    .scores dl div { display: flex; justify-content: space-between; gap: 8px 16px; flex-wrap: wrap; padding: 12px 0; border-top: 1px solid #e5ebf3; }
+    .scores dt { font-weight: 700; }
+    .scores dd { margin: 0; }
+    .scores summary { margin-top: 12px; color: #475467; cursor: pointer; }
     button { border: 0; border-radius: 10px; padding: 12px 18px; background: #315fc0; color: white; font: inherit; cursor: pointer; }
     button:hover { background: #254d9f; }
     button:focus-visible { outline: 3px solid #7398e6; outline-offset: 2px; }
@@ -27,7 +35,16 @@
       <p class="hint" id="count-hint"></p>
       <button id="start-quiz" type="button">問題を始める</button>
     </section>
+    <section class="card scores" aria-labelledby="scores-title">
+      <h2 id="scores-title">品詞クイズの成績</h2>
+      <p class="hint">出題文の難易度は、Flesch Reading Ease を使った読みやすさの目安です。</p>
+      <dl id="quiz-scores" aria-live="polite"></dl>
+      <details id="previous-scores" hidden>
+        <summary>以前の基準での成績</summary>
+        <dl id="previous-score-list"></dl>
+      </details>
+    </section>
   </main>
-  <script src="home.js"></script>
+  <script type="module" src="home.js"></script>
 </body>
 </html>

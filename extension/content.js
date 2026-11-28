@@ -1,3 +1,4 @@
+// 閲覧ページで辞書置換と品詞の色分けを行い、Study用の英文を収集する。
 console.info("Mixed Translator 1.0.1 content.js loaded");
 
 const userSettingLevel = 2; 
@@ -39,6 +40,7 @@ let posColorEnabled = { ...posColorDefaults };
 let extensionEnabled = true;
 let extensionStarted = false;
 
+// ポップアップの設定を、すでに色分けした単語にも反映する。
 function applyPosColorSettings() {
   document.querySelectorAll("span.mix-translation-pos").forEach(span => {
     span.classList.toggle("mix-pos-color-off", posColorEnabled[posGroups[span.dataset.pos]] === false);
@@ -59,6 +61,7 @@ chrome.storage.onChanged.addListener((changes, area) => {
   if (changes.extensionEnabled) setExtensionEnabled(changes.extensionEnabled.newValue !== false);
 });
 
+// 空白や句読点を保って単語を色分けし、全体スイッチをオフにしたときのため原文を記録する。
 function colorizeTextNode(node, text, originalText) {
   const nlp = window.nlp;
   if (!node.parentNode) return;
@@ -111,7 +114,7 @@ function colorizeTextNode(node, text, originalText) {
   node.parentNode.replaceChild(wrapper, node);
 }
 
-// 1. 翻訳処理（以前と同じ）
+// 設定レベル以上の名詞を辞書から選び、対応する英単語に置き換える。
 async function translateMock(text) {
   // 意図的に0.05秒待機させて処理の重さをシミュレート
   await new Promise(resolve => setTimeout(resolve, 50));
@@ -131,10 +134,10 @@ async function translateMock(text) {
   return translatedText;
 }
 
-// 2. タグ(要素)と、その中にあるテキスト情報を紐づけておくための箱
+// 親要素が画面に近づいたときに処理できるよう、親要素ごとにテキストノードをまとめる。
 const elementToTextNodesMap = new Map();
 
-// 3. テキストを文章ごとに分割して翻訳する処理（以前のものを関数化しただけ）
+// テキストを文に分けて辞書置換し、連結したテキストを品詞解析に渡す。
 async function processTextNodes(textNodes) {
   for (let node of textNodes) {
     if (!extensionEnabled) return;
@@ -164,7 +167,7 @@ async function processTextNodes(textNodes) {
   }
 }
 
-// 4. 【新機能】画面の表示領域を監視する「オブザーバー」
+// 画面の上下500pxまで近づいた要素のテキストを処理する。
 const observer = new IntersectionObserver((entries, obs) => {
   if (!extensionEnabled) return;
   entries.forEach(entry => {
@@ -191,6 +194,7 @@ const observer = new IntersectionObserver((entries, obs) => {
   threshold: 0
 });
 
+// 拡張をオフにしたときは、記録した原文を表示する。
 function restoreOriginalText() {
   document.querySelectorAll("span.mix-translation-block").forEach(wrapper => {
     const originalText = wrapper.dataset.originalText;
@@ -219,7 +223,7 @@ function setExtensionEnabled(enabled) {
   else stopExtension();
 }
 
-// 5. ページ全体のテキストを収集し、監視対象に登録する関数
+// ページのテキストを調べ、入力欄やスクリプトなどを除いて監視に登録する。
 function setupLazyTranslation() {
   if (!extensionEnabled) return;
   const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, null, false);
@@ -240,13 +244,9 @@ function setupLazyTranslation() {
       elementToTextNodesMap.get(parent).push(node);
     }
   }
-  chrome.storage.local.set({
-    elementCount: elementToTextNodesMap.size
-  });
-  console.log(`【テスト】${elementToTextNodesMap.size} 個の要素を監視対象にしました。スクロールしてみてください。`);
 }
 
-// Save readable sentences from the current page for the study quiz.
+// Studyの問題候補を集め、重複を除いたうえで直近200文を端末内に保存する。
 function collectStudySentences() {
   if (!extensionEnabled || !window.nlp) return;
   const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
@@ -260,6 +260,7 @@ function collectStudySentences() {
       if (text.length < 20 || text.length > 400) continue;
       const words = [];
       let cursor = 0;
+      // 出題画面で対象語に下線を付けるため、品詞と文中の文字位置を保存する。
       window.nlp.readDoc(text).tokens().each(token => {
         const value = token.out();
         const start = text.indexOf(value, cursor);
@@ -287,5 +288,3 @@ function collectStudySentences() {
     chrome.storage.local.set({ studySentences: merged });
   });
 }
-
-// 実行

@@ -18,18 +18,21 @@
     #translation-label { font-weight: 700; color: #315fc0; }
     button { border: 0; border-radius: 10px; padding: 11px 16px; background: #315fc0; color: white; font: inherit; cursor: pointer; }
     button:hover { background: #254d9f; }
+    #study-link { display: inline-block; margin: 12px 0 0 12px; color: #315fc0; }
   </style>
 </head>
 <body>
   <main class="card">
     <h1>クイズ結果</h1>
     <p id="status" role="status"></p>
+    <p id="difficulty" hidden></p>
     <p id="answer"></p>
     <p id="sentence"></p>
     <p id="translation-label">日本語訳</p>
     <p id="translation" aria-live="polite">翻訳しています…</p>
     <button id="retry" type="button">次の問題へ</button>
+    <a id="study-link" href="study.html">成績を見る</a>
   </main>
-  <script src="result.js"></script>
+  <script type="module" src="result.js"></script>
 </body>
 </html>

@@ -6170,9 +6170,11 @@ var nlp = function ( theModel, pipe = null, wordEmbeddings = null ) {
 module.exports = nlp;
 
 },{"./as.js":56,"./automaton.js":57,"./cache.js":58,"./compile-trex.js":59,"./constants.js":61,"./dd-wrapper.js":64,"./doc-v2.js":65,"./examples-compiler.js":66,"./helper.js":67,"./its.js":69,"./locate.js":70,"./search.js":73,"./tokenizer.js":76,"./tokens-mappers.js":77}],79:[function(require,module,exports){
-//ウェブブラウザ上で自然言語処理を行うためのライブラリ
+// ブラウザー上で英文を品詞解析するライブラリと、英語の軽量モデルを読み込む。
 const winkNLP = require("wink-nlp");
 const model = require("wink-eng-lite-web-model");
 
+// 閲覧ページのコンテンツスクリプトから品詞解析器を使えるようにする。
 window.nlp = winkNLP(model);
+
 },{"wink-eng-lite-web-model":19,"wink-nlp":78}]},{},[79]);
