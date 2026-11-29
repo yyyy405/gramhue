@@ -1,21 +1,33 @@
-# Gramhue
+# GramHue
 
-Gramhue is a Chrome extension for learning English while reading Japanese web pages. It replaces selected Japanese nouns from its built-in dictionary with English words and colors English words by part of speech.
+英文の単語を品詞ごとに色分けするChrome拡張機能です。日本語ページでは、Chrome内蔵のTranslator APIで本文を英語にしてから色分けします。翻訳はブラウザー内で処理され、外部の翻訳サービスには送信しません。
 
-Gramhue saves up to 200 English sentences from visited pages in the browser for the part-of-speech quiz. Word replacement uses the built-in dictionary.
+日本語から英語への言語モデルが未取得の場合、ページ右下の「日本語を英語にする」を押すと取得と翻訳を開始します。Translator APIに対応していないブラウザーでは日本語本文はそのまま表示されます。
 
-The quiz uses the Flesch Reading Ease score from text-readability to estimate how easy the sentence is to read. A score of 70 or higher is basic, 60 to below 70 is standard, and below 60 is advanced. Study shows the number of answers and the accuracy for each difficulty.
+ポップアップのスイッチで機能全体をオン・オフできます。品詞名を押すと色の候補と「色なし」が開き、選んだ表示がページに反映されます。閲覧した英文から品詞クイズを作るStudyページもあります。
 
-## Install locally
+品詞クイズでは、[text-readability](https://github.com/clearnote01/readability) の Flesch Reading Ease で出題文の読みやすさを計算します。70以上を基礎、60以上70未満を標準、60未満を発展と表示します。短い英文に適用したスコアは、出題文の難易度の目安です。Studyページでは難易度ごとの回答数・正解数・正答率を確認できます。計算と保存はブラウザー内で行います。
 
-1. Open `chrome://extensions` in Chrome.
-2. Turn on Developer mode.
-3. Choose **Load unpacked** and select the `extension/` directory.
+GitHubから取得した `extension/` には、必要なJavaScriptが同梱されています。ソースから作り直す場合は `npm ci` のあと `npm run build:browser` を実行します。同梱ライブラリのライセンスは [THIRD_PARTY_NOTICES.txt](extension/THIRD_PARTY_NOTICES.txt) に記載しています。
 
-## Develop
 
-Run `npm ci` to install dependencies and `npm run build:browser` to rebuild the extension bundles. The generated files are `extension/bundle.js` and `extension/study/readability.bundle.js`.
+| 品詞 | 表示色 |
+| --- | --- |
+| 名詞・代名詞 | 青 `#255f90` |
+| 動詞・助動詞 | 赤 `#9a4549` |
+| 形容詞 | 緑 `#2c704e` |
+| 副詞 | 紫 `#70509a` |
+| 前置詞 | オレンジ `#9a5d2d` |
+| 接続詞 | 黄土 `#846c28` |
+| 限定詞・助詞 | グレー `#536273` |
+| 感嘆詞 | ピンク `#914d73` |
 
-## License
+## ローカルでのインストール
 
-The project code is licensed under ISC. See [LICENSE](LICENSE). The license notices for the bundled dependencies are in [THIRD_PARTY_NOTICES.txt](extension/THIRD_PARTY_NOTICES.txt).
+1. Chromeで `chrome://extensions` を開く。
+2. デベロッパーモードをオンにする。
+3. 「パッケージ化されていない拡張機能を読み込む」から `extension/` を選ぶ。
+
+## ライセンス
+
+プロジェクトのコードは [ISCライセンス](LICENSE) に基づきます。

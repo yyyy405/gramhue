@@ -1,5 +1,5 @@
 // Studyのトップ画面で、出題できる文の数と難易度別の成績を表示する。
-import { difficultyLabels } from "./progress.js";
+import { difficultyLabels, eligibleQuizSentences } from "./progress.js";
 
 document.addEventListener("DOMContentLoaded", () => {
   const countElement = document.getElementById("sentence-count");
@@ -11,7 +11,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
   // クイズが出題対象とする条件で、保存済みの英文を数える。
   function renderCount(sentences = []) {
-    const count = sentences.filter(item => item && typeof item.text === "string" && Array.isArray(item.words) && item.words.length >= 6).length;
+    const count = eligibleQuizSentences(sentences).length;
     countElement.textContent = String(count);
     hintElement.textContent = count ? "取り込んだ文からランダムに出題します。" : "英文のあるページを開くと、6単語以上の文を取り込みます。";
   }

@@ -1,5 +1,5 @@
 // 保存済みの英文から、指定された単語の品詞を当てる問題を作る。
-import { saveQuizResult } from "./progress.js";
+import { eligibleQuizSentences, saveQuizResult } from "./progress.js";
 import { rateQuizSentence } from "./readability.bundle.js";
 
 document.addEventListener("DOMContentLoaded", () => {
@@ -11,11 +11,11 @@ document.addEventListener("DOMContentLoaded", () => {
   const labels = {
     ADJ: "形容詞", ADP: "前置詞", ADV: "副詞", AUX: "助動詞",
     CCONJ: "等位接続詞", DET: "限定詞", NOUN: "名詞", PRON: "代名詞",
-    PROPN: "固有名詞", SCONJ: "従属接続詞", VERB: "動詞", NUM: "数詞"
+    PROPN: "固有名詞", SCONJ: "従属接続詞", VERB: "動詞"
   };
   const colorGroups = {
     ADJ: "adj", ADP: "adp", ADV: "adv", AUX: "verb", CCONJ: "conj",
-    DET: "det", NOUN: "noun", PRON: "noun", PROPN: "noun", SCONJ: "conj", VERB: "verb", NUM: "num"
+    DET: "det", NOUN: "noun", PRON: "noun", PROPN: "noun", SCONJ: "conj", VERB: "verb"
   };
   let sentences = [];
   let submitting = false;
@@ -105,7 +105,7 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   });
   chrome.storage.local.get({ studySentences: [] }, ({ studySentences }) => {
-    sentences = studySentences.filter(item => item && typeof item.text === "string" && Array.isArray(item.words) && item.words.length >= 6);
+    sentences = eligibleQuizSentences(studySentences);
     nextQuestion();
   });
 });

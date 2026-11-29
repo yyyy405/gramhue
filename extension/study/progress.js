@@ -5,6 +5,14 @@ export const difficultyLabels = {
   advanced: "発展"
 };
 
+// 保存済みの英文から、現在は出題対象外の数詞を取り除く。
+export function eligibleQuizSentences(sentences) {
+  return sentences
+    .filter(item => item && typeof item.text === "string" && Array.isArray(item.words))
+    .map(item => ({ ...item, words: item.words.filter(word => word.pos !== "NUM") }))
+    .filter(item => item.words.length >= 6);
+}
+
 const resultKey = "pendingQuizResult";
 
 export function saveQuizResult(result) {

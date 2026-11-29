@@ -5,7 +5,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   const labels = {
     ADJ: "形容詞", ADP: "前置詞", ADV: "副詞", AUX: "助動詞",
     CCONJ: "等位接続詞", DET: "限定詞", NOUN: "名詞", PRON: "代名詞",
-    PROPN: "固有名詞", SCONJ: "従属接続詞", VERB: "動詞", NUM: "数詞"
+    PROPN: "固有名詞", SCONJ: "従属接続詞", VERB: "動詞"
   };
   document.getElementById("retry").addEventListener("click", () => {
     window.location.href = "quiz/index.html";
@@ -31,9 +31,11 @@ document.addEventListener("DOMContentLoaded", async () => {
       : `以前の基準での難易度：${difficulty}`;
     difficultyElement.hidden = false;
   }
+  const answer = labels[result.answerPos] ?? "対象外の品詞";
+  const chosen = labels[result.chosenPos] ?? "対象外の品詞";
   document.getElementById("answer").textContent = result.correct
-    ? `「${result.word}」は${labels[result.answerPos]}です。`
-    : `あなたの回答：${labels[result.chosenPos]} ／ 正解：「${result.word}」は${labels[result.answerPos]}です。`;
+    ? `「${result.word}」は${answer}です。`
+    : `あなたの回答：${chosen} ／ 正解：「${result.word}」は${answer}です。`;
   document.getElementById("sentence").textContent = result.sentence;
   await translateSentence(result.sentence);
 });

@@ -7,35 +7,40 @@
     body { width: 320px; margin: 0; padding: 16px; font: 14px/1.5 system-ui, sans-serif; color: #1d2939; }
     h2 { margin: 16px 0 8px; font-size: 14px; text-align: left; }
     button { border: 0; border-radius: 8px; cursor: pointer; font: inherit; }
+    .feature-toggle { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; font-weight: 700; cursor: pointer; }
+    .feature-toggle input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+    .switch { width: 42px; height: 24px; border-radius: 12px; background: #98a2b3; position: relative; transition: background .15s; }
+    .switch::after { content: ""; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: white; transition: transform .15s; }
+    .feature-toggle input:checked + .switch { background: #315fc0; }
+    .feature-toggle input:checked + .switch::after { transform: translateX(18px); }
+    .feature-toggle input:focus-visible + .switch { outline: 3px solid #7398e6; outline-offset: 2px; }
     #open-study-btn, .bulk button { width: 100%; padding: 10px; background: #315fc0; color: white; font-weight: 700; }
     #open-study-btn:hover, .bulk button:hover { background: #254d9f; }
-    #extension-toggle { width: 100%; margin-top: 10px; padding: 9px; background: #16804a; color: white; font-weight: 700; }
-    #extension-toggle:hover { background: #11683c; }
-    #extension-toggle[data-enabled="false"] { background: #667085; }
-    #extension-toggle[data-enabled="false"]:hover { background: #475467; }
-    .toggle-hint { margin: 5px 0 12px; color: #667085; font-size: 12px; text-align: left; }
     .bulk { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
     .bulk button { background: #596579; font-size: 12px; }
     .bulk button:hover { background: #414d60; }
     .categories { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
     .category { padding: 8px 6px; border: 1px solid #d0d5dd; background: #fff; color: #344054; }
-    .category[aria-pressed="true"] { background: #f0f5ff; border-color: #91b4ff; font-weight: 700; }
-    .category[aria-pressed="false"] { color: #98a2b3; text-decoration: line-through; background: #f2f4f7; }
-    .category[data-group="noun"] { color: #255f90; }
-    .category[data-group="verb"] { color: #9a4549; }
-    .category[data-group="adj"] { color: #2c704e; }
-    .category[data-group="adv"] { color: #70509a; }
-    .category[data-group="adp"] { color: #9a5d2d; }
-    .category[data-group="conj"] { color: #846c28; }
-    .category[data-group="det"] { color: #536273; }
-    .category[data-group="num"] { color: #2c7074; }
-    .category[data-group="intj"] { color: #914d73; }
+    .category[aria-expanded="true"] { background: #f0f5ff; border-color: #91b4ff; font-weight: 700; }
+    .category[data-color-off="true"] { text-decoration: line-through; }
+    .palette { margin-top: 10px; padding: 10px; border: 1px solid #d0d5dd; border-radius: 8px; }
+    .palette-title { margin: 0 0 8px; font-weight: 700; }
+    .swatches { display: grid; grid-template-columns: repeat(5, 26px); justify-content: center; gap: 10px; }
+    .swatch { width: 26px; height: 26px; padding: 0; border-radius: 50%; background: var(--swatch); }
+    .swatch[aria-pressed="true"] { outline: 2px solid #1d2939; outline-offset: 2px; }
+    .swatch:focus-visible { outline: 3px solid #7398e6; outline-offset: 2px; }
+    #no-color { width: 100%; margin-top: 10px; padding: 7px; border: 1px solid #d0d5dd; background: #fff; color: #344054; }
+    #no-color[aria-pressed="true"] { border-color: #315fc0; background: #f0f5ff; font-weight: 700; }
+    #reset-colors { width: 100%; margin-top: 10px; padding: 8px; border: 1px solid #d0d5dd; background: #fff; color: #344054; }
+    #reset-colors:hover { background: #f2f4f7; }
   </style>
 </head>
 <body>
+  <label class="feature-toggle">品詞の色分け
+    <input type="checkbox" id="extension-toggle" role="switch" checked>
+    <span class="switch" aria-hidden="true"></span>
+  </label>
   <button id="open-study-btn">📘 Studyページを開く</button>
-  <button id="extension-toggle" type="button" aria-pressed="true">拡張機能：ON</button>
-  <p class="toggle-hint">OFFにすると、Webページ上の置換と色付けを停止し、表示を元に戻します。</p>
   <h2>品詞ごとの色</h2>
   <div class="bulk">
     <button type="button" id="all-on">全部色付け</button>
@@ -49,9 +54,14 @@
     <button type="button" class="category" data-group="adp">前置詞</button>
     <button type="button" class="category" data-group="conj">接続詞</button>
     <button type="button" class="category" data-group="det">限定詞・助詞</button>
-    <button type="button" class="category" data-group="num">数詞</button>
     <button type="button" class="category" data-group="intj">感嘆詞</button>
   </div>
+  <div class="palette" id="palette" hidden>
+    <p class="palette-title" id="palette-title"></p>
+    <div class="swatches" id="swatches" aria-label="色の候補"></div>
+    <button type="button" id="no-color" aria-pressed="false">色なし</button>
+  </div>
+  <button type="button" id="reset-colors">色を初期設定に戻す</button>
   <script src="popup.js"></script>
 </body>
 </html>

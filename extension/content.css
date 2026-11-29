@@ -1,10 +1,32 @@
-span.mix-translation-pos.mix-pos-noun { color: #255f90 !important; }
-span.mix-translation-pos.mix-pos-verb { color: #9a4549 !important; }
-span.mix-translation-pos.mix-pos-adj { color: #2c704e !important; }
-span.mix-translation-pos.mix-pos-adv { color: #70509a !important; }
-span.mix-translation-pos.mix-pos-adp { color: #9a5d2d !important; }
-span.mix-translation-pos.mix-pos-conj { color: #846c28 !important; }
-span.mix-translation-pos.mix-pos-det { color: #536273 !important; }
-span.mix-translation-pos.mix-pos-num { color: #2c7074 !important; }
-span.mix-translation-pos.mix-pos-intj { color: #914d73 !important; }
-span.mix-translation-pos.mix-pos-color-off { color: inherit !important; }
+span.mix-translation-pos {
+  padding: 0 .12em !important;
+  border-radius: .2em !important;
+  -webkit-box-decoration-break: clone !important;
+  box-decoration-break: clone !important;
+}
+span.mix-translation-pos.mix-pos-noun { color: var(--mix-pos-noun-color, #255f90) !important; }
+span.mix-translation-pos.mix-pos-verb { color: var(--mix-pos-verb-color, #9a4549) !important; }
+span.mix-translation-pos.mix-pos-adj { color: var(--mix-pos-adj-color, #2c704e) !important; }
+span.mix-translation-pos.mix-pos-adv { color: var(--mix-pos-adv-color, #70509a) !important; }
+span.mix-translation-pos.mix-pos-adp { color: var(--mix-pos-adp-color, #9a5d2d) !important; }
+span.mix-translation-pos.mix-pos-conj { color: var(--mix-pos-conj-color, #846c28) !important; }
+span.mix-translation-pos.mix-pos-det { color: var(--mix-pos-det-color, #536273) !important; }
+span.mix-translation-pos.mix-pos-intj { color: var(--mix-pos-intj-color, #914d73) !important; }
+span.mix-translation-pos.mix-pos-color-off {
+  color: inherit !important;
+  background-color: transparent !important;
+  padding: 0 !important;
+}
+.mix-translate-start {
+  position: fixed !important;
+  right: 16px !important;
+  bottom: 16px !important;
+  z-index: 2147483647 !important;
+  padding: 10px 14px !important;
+  border: 0 !important;
+  border-radius: 8px !important;
+  background: #315fc0 !important;
+  color: white !important;
+  font: 14px system-ui, sans-serif !important;
+  cursor: pointer !important;
+}
